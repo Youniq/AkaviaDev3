@@ -4,8 +4,8 @@
 * @description: This class is necessary since we want to do a callout to Billecta to Cancel Invoices 
 * at the end of the transaction when expelling members from APEX class "ExpelAccountsHandler". Since we have 
 * alot of DMLs happening in that transaction before performing the callout we need to handle it async. 
-* 
-* @Jira Tickets : ACF-204, ACF-205
+
+* Changed: 2026-11-27
 
 ********************************************************************/
 public class BillectaCancelInvociesQueuable implements Queueable, Database.AllowsCallouts {
@@ -17,7 +17,7 @@ public class BillectaCancelInvociesQueuable implements Queueable, Database.Allow
 
   public void execute(QueueableContext context) {
 
-      Id jobId = context.getJobId();
+      String jobId = context.getJobId();
 
       List<Callout__c> calloutLogs = [
           SELECT Id, Status__c, Request__c, Response__c,

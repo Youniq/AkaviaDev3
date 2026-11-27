@@ -1,3 +1,5 @@
+/* Changed: 2026-11-27 */
+
 @IsTest
 private class BillectaCancelInvociesQueuableTest {
 
@@ -75,16 +77,16 @@ private class BillectaCancelInvociesQueuableTest {
         return invoice;
     }
 
-    private static Id enqueueWithLog(
-        List<Invoice__c> invoices
-    ) {
+    private static Id enqueueWithLog(List<Invoice__c> invoices) {
 
         Id jobId = System.enqueueJob(
             new BillectaCancelInvociesQueuable(invoices)
         );
 
+        String jobId18 = jobId;
+
         insert new Callout__c(
-            jobId__c = String.valueOf(jobId),
+            jobId__c = jobId18,
             Type__c = 'Billecta - Cancel Invoices',
             Status__c = 'Queued'
         );
@@ -92,7 +94,7 @@ private class BillectaCancelInvociesQueuableTest {
         List<Callout__c> savedLogs = [
             SELECT Id, jobId__c, Status__c
             FROM Callout__c
-            WHERE jobId__c = :jobId
+            WHERE jobId__c = :jobId18
         ];
 
         System.assertEquals(
@@ -102,15 +104,15 @@ private class BillectaCancelInvociesQueuableTest {
         );
 
         System.assertEquals(
-            String.valueOf(jobId),
-            savedLogs[0].jobId__c,
-            'Hela Queueable Job ID ska sparas.'
+            18,
+            savedLogs[0].jobId__c.length(),
+            'Job ID ska innehålla 18 tecken.'
         );
 
         System.assertEquals(
-            18,
-            savedLogs[0].jobId__c.length(),
-            'Queueable Job ID ska innehålla 18 tecken.'
+            jobId,
+            Id.valueOf(savedLogs[0].jobId__c),
+            'Sparat Job ID måste matcha Queueable Job ID.'
         );
 
         System.assertEquals(
@@ -123,6 +125,8 @@ private class BillectaCancelInvociesQueuableTest {
 
     private static Callout__c getCalloutLog(Id jobId) {
 
+        String jobId18 = jobId;
+
         List<Callout__c> logs = [
             SELECT Id,
                 jobId__c,
@@ -131,15 +135,14 @@ private class BillectaCancelInvociesQueuableTest {
                 Response__c,
                 errorLog__c
             FROM Callout__c
-            WHERE jobId__c = :jobId
+            WHERE jobId__c = :jobId18
             LIMIT 1
         ];
 
         System.assertEquals(
             1,
             logs.size(),
-            'Callout__c saknas för Queueable Job ID: ' +
-            jobId
+            'Callout__c saknas för Queueable Job ID: ' + jobId18
         );
 
         return logs[0];
