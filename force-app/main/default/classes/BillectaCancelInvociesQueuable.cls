@@ -17,13 +17,7 @@ public class BillectaCancelInvociesQueuable implements Queueable, Database.Allow
 
   public void execute(QueueableContext context) {
 
-      // Callout__c.jobId__c är begränsat till 15 tecken och lagrar därför
-      // endast de första 15 tecknen av Salesforce Queueable Job ID (18 tecken).
-      // Använd samma format vid uppslag för att hitta rätt Callout-post.
-      // TODO: Utöka jobId__c till 18 tecken och använd hela Job ID:t.
-      String jobId = String.valueOf(
-          context.getJobId()
-      ).substring(0, 15);
+      Id jobId = context.getJobId();
 
       List<Callout__c> calloutLogs = [
           SELECT Id, Status__c, Request__c, Response__c,
@@ -35,12 +29,10 @@ public class BillectaCancelInvociesQueuable implements Queueable, Database.Allow
       ];
 
       if (calloutLogs.isEmpty()) {
-          System.debug(
-              LoggingLevel.ERROR,
+          throw new CustomException(
               'BillectaCancelInvociesQueuable: ' +
               'No Callout__c found for job ' + jobId
           );
-          return;
       }
 
       Callout__c callout = calloutLogs[0];
@@ -133,13 +125,17 @@ public class BillectaCancelInvociesQueuable implements Queueable, Database.Allow
       callout.response__c = response.getBody();
       callout.code__c = String.valueOf(response.getStatusCode());
     } catch (Exception e) {
-      system.debug('ERROR Sending request : ' + e.getMessage());
-      logError(e);
-      callout.Status__c = 'Failed';
-      callout.errorLog__c =
-        e.getStackTraceString().replace('\n', ' / ') +
-        ' - ' +
-        e.getMessage();
+        system.debug('ERROR Sending request : ' + e.getMessage());
+        logError(e);
+
+        callout.Status__c = 'Failed';
+        callout.errorLog__c =
+            e.getStackTraceString().replace('\n', ' / ') +
+            ' - ' +
+            e.getMessage();
+
+        update callout;
+        return;
     }
 
     if (response.getStatusCode() == 200 || response.getStatusCode() == 201) {
