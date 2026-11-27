@@ -1,4 +1,3 @@
-
 @IsTest
 private class BillectaCancelInvociesQueuableTest {
 
@@ -76,15 +75,6 @@ private class BillectaCancelInvociesQueuableTest {
         return invoice;
     }
 
-    // Callout__c.jobId__c lagrar endast 15 tecken.
-    // Salesforce Queueable Job ID returneras med 18 tecken.
-    // Använd samma format vid lagring och uppslag.
-    // TODO: Utöka jobId__c till 18 tecken och använd hela ID:t.
-    private static String getJobId15(Id jobId) {
-
-        return String.valueOf(jobId).substring(0, 15);
-    }
-
     private static Id enqueueWithLog(
         List<Invoice__c> invoices
     ) {
@@ -93,10 +83,8 @@ private class BillectaCancelInvociesQueuableTest {
             new BillectaCancelInvociesQueuable(invoices)
         );
 
-        String jobId15 = getJobId15(jobId);
-
         insert new Callout__c(
-            jobId__c = jobId15,
+            jobId__c = String.valueOf(jobId),
             Type__c = 'Billecta - Cancel Invoices',
             Status__c = 'Queued'
         );
@@ -104,13 +92,25 @@ private class BillectaCancelInvociesQueuableTest {
         List<Callout__c> savedLogs = [
             SELECT Id, jobId__c, Status__c
             FROM Callout__c
-            WHERE jobId__c = :jobId15
+            WHERE jobId__c = :jobId
         ];
 
         System.assertEquals(
             1,
             savedLogs.size(),
             'Callout__c måste finnas innan Queueable-jobbet körs.'
+        );
+
+        System.assertEquals(
+            String.valueOf(jobId),
+            savedLogs[0].jobId__c,
+            'Hela Queueable Job ID ska sparas.'
+        );
+
+        System.assertEquals(
+            18,
+            savedLogs[0].jobId__c.length(),
+            'Queueable Job ID ska innehålla 18 tecken.'
         );
 
         System.assertEquals(
@@ -123,17 +123,15 @@ private class BillectaCancelInvociesQueuableTest {
 
     private static Callout__c getCalloutLog(Id jobId) {
 
-        String jobId15 = getJobId15(jobId);
-
         List<Callout__c> logs = [
             SELECT Id,
-                   jobId__c,
-                   Status__c,
-                   Code__c,
-                   Response__c,
-                   errorLog__c
+                jobId__c,
+                Status__c,
+                Code__c,
+                Response__c,
+                errorLog__c
             FROM Callout__c
-            WHERE jobId__c = :jobId15
+            WHERE jobId__c = :jobId
             LIMIT 1
         ];
 
@@ -141,7 +139,7 @@ private class BillectaCancelInvociesQueuableTest {
             1,
             logs.size(),
             'Callout__c saknas för Queueable Job ID: ' +
-            jobId15
+            jobId
         );
 
         return logs[0];
