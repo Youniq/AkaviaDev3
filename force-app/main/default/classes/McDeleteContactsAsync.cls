@@ -177,15 +177,11 @@ public with sharing class McDeleteContactsAsync
     // NEW GDPR LEAD DELETION
     // ============================================================
 
-    private void deleteGdprContacts(
-        Callout__c currCallout
-    ) {
-
-        // Sandbox protection applies only to the new GDPR path.
+    private void deleteGdprContacts(Callout__c currCallout) {
         if (!Test.isRunningTest()) {
             Organization org = [SELECT IsSandbox FROM Organization LIMIT 1];
-            GDPR_Cleanup_Setting__mdt settings =
-                GDPR_Cleanup_Setting__mdt.getInstance('LeadCleanup');
+            GDPR_Cleanup_Setting__mdt settings = GDPR_Cleanup_Setting__mdt.getInstance('LeadCleanup');
+
             if (org.IsSandbox || settings == null ||
                 settings.Enabled__c != true || settings.DryRun__c != false) {
                 currCallout.Status__c = 'Failed';
@@ -194,18 +190,10 @@ public with sharing class McDeleteContactsAsync
             }
         }
 
-        Integer deleteLimit =
-            getContactDeleteLimit();
+        Integer deleteLimit = Math.min(getContactDeleteLimit(), 500);
 
-        // Only process records explicitly approved for MC deletion.
-        // DryRun records are excluded.
-        List<GDPR_Deletion_Queue__c> queueRecords = [
-            SELECT Id,
-                   LeadId__c,
-                   Email__c,
-                   MarketingCloudStatus__c,
-                   DeleteFromMarketingCloud__c,
-                   ErrorMessage__c
+        List<GDPR_Deletion_Queue__c> candidates = [
+            SELECT Id
             FROM GDPR_Deletion_Queue__c
             WHERE DeleteFromMarketingCloud__c = true
             AND MarketingCloudStatus__c = 'Pending'
@@ -214,141 +202,70 @@ public with sharing class McDeleteContactsAsync
             LIMIT :deleteLimit
         ];
 
-        if (queueRecords.isEmpty()) {
-
+        if (candidates.isEmpty()) {
             currCallout.Status__c = 'OK';
+            return;
+        }
 
-            System.debug(
-                LoggingLevel.INFO,
-                'No pending GDPR contacts to delete.'
+        Set<Id> candidateIds = new Map<Id, GDPR_Deletion_Queue__c>(candidates).keySet();
+
+        List<GDPR_Deletion_Queue__c> lockedRecords = [
+            SELECT Id, LeadId__c, MarketingCloudStatus__c, DeleteFromMarketingCloud__c
+            FROM GDPR_Deletion_Queue__c
+            WHERE Id IN :candidateIds
+            FOR UPDATE
+        ];
+
+        List<GDPR_Deletion_Queue__c> reservations = new List<GDPR_Deletion_Queue__c>();
+
+        for (GDPR_Deletion_Queue__c record : lockedRecords) {
+            if (record.MarketingCloudStatus__c == 'Pending' &&
+                record.DeleteFromMarketingCloud__c == true &&
+                String.isNotBlank(record.LeadId__c)) {
+                reservations.add(record);
+            }
+        }
+
+        if (reservations.isEmpty()) {
+            currCallout.Status__c = 'OK';
+            return;
+        }
+
+        Savepoint sp = Database.setSavepoint();
+
+        try {
+            Id jobId = System.enqueueJob(new McSubmitGdprDeletionAsync());
+            String token = String.valueOf(jobId);
+            Datetime reservedAt = System.now();
+
+            List<GDPR_Deletion_Queue__c> updates = new List<GDPR_Deletion_Queue__c>();
+
+            for (GDPR_Deletion_Queue__c record : reservations) {
+                updates.add(new GDPR_Deletion_Queue__c(
+                    Id = record.Id,
+                    MarketingCloudStatus__c = 'Submitting',
+                    MarketingCloudSubmissionToken__c = token,
+                    MarketingCloudReservedDate__c = reservedAt,
+                    ErrorMessage__c = null
+                ));
+            }
+
+            update updates;
+
+            insert new Callout__c(
+                JobId__c = token,
+                Type__c = 'Marketing Cloud - Delete contacts',
+                Status__c = 'Queued'
             );
 
-            return;
-        }
-
-        List<String> mcKeysToDelete =
-            new List<String>();
-
-        Set<String> uniqueKeys =
-            new Set<String>();
-
-        for (GDPR_Deletion_Queue__c record : queueRecords) {
-
-            String leadId = record.LeadId__c;
-
-            if (
-                String.isNotBlank(leadId) &&
-                !uniqueKeys.contains(leadId)
-            ) {
-
-                // First version:
-                // Salesforce Lead.Id = Marketing Cloud Contact Key
-                mcKeysToDelete.add(leadId);
-
-                uniqueKeys.add(leadId);
-            }
-        }
-
-        if (mcKeysToDelete.isEmpty()) {
-
             currCallout.Status__c = 'OK';
-            return;
-        }
 
-        DeleteByKeyRequest reqData =
-            new DeleteByKeyRequest();
-
-        reqData.values = mcKeysToDelete;
-        reqData.DeleteOperationType =
-            'ContactAndAttributes';
-
-        Boolean success = false;
-        String operationId;
-        try {
-            success = sendDeleteRequest(reqData, currCallout);
-            if (success) {
-                operationId = getAcceptedOperationId(currCallout.Response__c);
-                success = operationId != null;
-            }
+            System.debug(LoggingLevel.INFO,
+                'Reserved GDPR contacts: ' + updates.size() + ', Job ID: ' + token);
         } catch (Exception e) {
-            success = false;
-            currCallout.ErrorLog__c = e.getMessage();
+            Database.rollback(sp);
+            throw e;
         }
-
-        if (!success) {
-            currCallout.Status__c = 'Failed';
-            if (String.isBlank(currCallout.ErrorLog__c)) {
-                currCallout.ErrorLog__c =
-                    'Contact Delete was not confirmed with a valid operationID.';
-            }
-        }
-        Datetime submittedAt = System.now();
-
-        List<GDPR_Deletion_Queue__c> updates =
-            new List<GDPR_Deletion_Queue__c>();
-
-        for (GDPR_Deletion_Queue__c record : queueRecords) {
-
-            if (!uniqueKeys.contains(record.LeadId__c)) {
-                continue;
-            }
-
-            GDPR_Deletion_Queue__c updateRecord =
-                new GDPR_Deletion_Queue__c(
-                    Id = record.Id
-                );
-
-            if (success) {
-
-                // MC Contact Delete is asynchronous.
-                // Submitted does not mean deletion is completed.
-                updateRecord.MarketingCloudStatus__c =
-                    'Submitted';
-                updateRecord.MarketingCloudOperationId__c = operationId;
-                updateRecord.MarketingCloudSubmittedDate__c = submittedAt;
-
-            } else {
-
-                updateRecord.MarketingCloudStatus__c =
-                    'Failed';
-
-                updateRecord.ErrorMessage__c =
-                    'Marketing Cloud delete request not confirmed. Review before retry. ' +
-                    'See Callout__c: ' +
-                    currCallout.Id;
-            }
-
-            updates.add(updateRecord);
-        }
-
-        if (!updates.isEmpty()) {
-            update updates;
-        }
-
-        System.debug(
-            LoggingLevel.INFO,
-            'GDPR Marketing Cloud deletion submitted. ' +
-            'Contacts: ' + mcKeysToDelete.size() +
-            ', Success: ' + success
-        );
-    }
-
-    // A successful HTTP response alone does not confirm submission.
-    private static String getAcceptedOperationId(String responseBody) {
-        Map<String, Object> payload = (Map<String, Object>)
-            JSON.deserializeUntyped(responseBody);
-        if (payload == null || !(payload.get('operationInitiated') instanceof Boolean) ||
-            (Boolean)payload.get('operationInitiated') != true ||
-            payload.get('operationID') == null) {
-            return null;
-        }
-        String operationId = String.valueOf(payload.get('operationID'));
-        if (String.isBlank(operationId) || operationId.length() > 50 ||
-            !Pattern.matches('[0-9]+', operationId) ||
-            Pattern.matches('0+', operationId)) {
-            return null;
-        }
-        return operationId;
     }
 
     // ============================================================

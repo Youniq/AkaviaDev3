@@ -92,7 +92,7 @@ public with sharing class ScheduleDeleteMcContacts
 
         Callout__c callout = new Callout__c();
 
-        callout.JobId__c = jobId;
+        callout.JobId__c = String.valueOf(jobId);
         callout.Type__c = calloutType;
         callout.Status__c = 'Queued';
 

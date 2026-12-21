@@ -7,9 +7,24 @@ public with sharing class McSubmitGdprDeletionAsync implements Queueable, Databa
     private static final String ENDPOINT = '/contacts/v1/contacts/actions/delete?type=keys';
 
     public void execute(QueueableContext context) {
-        String token = String.valueOf(context.getJobId());
-        Callout__c currCallout = [SELECT Id, Status__c, Request__c, Response__c,
-            Path__c, Code__c, ErrorLog__c FROM Callout__c WHERE JobId__c = :token LIMIT 1];
+        Id jobId = context.getJobId();
+        String token = String.valueOf(jobId);
+
+        List<Callout__c> callouts = [
+            SELECT Id, Status__c, Request__c, Response__c,
+                Path__c, Code__c, ErrorLog__c
+            FROM Callout__c
+            WHERE JobId__c = :token
+            LIMIT 1
+        ];
+
+        if (callouts.isEmpty()) {
+            System.debug(LoggingLevel.ERROR, 'Missing Callout__c for GDPR Job ID: ' + token);
+            return;
+        }
+
+        Callout__c currCallout = callouts[0];
+
         try {
             submitReserved(token, currCallout);
         } catch (Exception e) {

@@ -49,8 +49,13 @@ private class McSubmitGdprDeletionAsyncTest {
         return row;
     }
     private static String enqueue() {
-        String token = String.valueOf(System.enqueueJob(new McSubmitGdprDeletionAsync()));
-        insert new Callout__c(JobId__c = token, Type__c = 'Marketing Cloud - Delete contacts', Status__c = 'Queued');
+        Id jobId = System.enqueueJob(new McSubmitGdprDeletionAsync());
+        String token = String.valueOf(jobId);
+        insert new Callout__c(
+            JobId__c = token,
+            Type__c = 'Marketing Cloud - Delete contacts',
+            Status__c = 'Queued'
+        );
         return token;
     }
     private static GDPR_Deletion_Queue__c readRow(Id rowId) {
