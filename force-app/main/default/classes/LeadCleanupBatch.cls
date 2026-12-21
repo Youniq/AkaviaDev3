@@ -205,6 +205,7 @@ public without sharing class LeadCleanupBatch
                    MarketingCloudStatus__c
             FROM GDPR_Deletion_Queue__c
             WHERE ExternalKey__c IN :externalKeys
+            FOR UPDATE
         ]) {
             existingQueue.put(
                 queueRecord.ExternalKey__c,
@@ -350,9 +351,10 @@ public without sharing class LeadCleanupBatch
             if (existing != null) {
                 queueRecord.Id = existing.Id;
 
-                // Never requeue a previously submitted or completed MC deletion.
+                // Never requeue a reserved, submitted or completed MC deletion.
                 // Failed requests require an explicit retry decision.
-                if (existing.MarketingCloudStatus__c == 'Submitted' ||
+                if (existing.MarketingCloudStatus__c == 'Submitting' ||
+                    existing.MarketingCloudStatus__c == 'Submitted' ||
                     existing.MarketingCloudStatus__c == 'Deleted' ||
                     existing.MarketingCloudStatus__c == 'Failed') {
                     queueRecord.MarketingCloudStatus__c =

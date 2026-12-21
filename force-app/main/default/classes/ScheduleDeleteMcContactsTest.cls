@@ -1,9 +1,8 @@
-
 /**
  * @description       : Tests scheduled Marketing Cloud contact deletion
  *                      for Person Accounts and GDPR Leads.
  * @author            : Malin Nilsson (Stretch Customer AB)
- * @last modified on  : 2026-11-20
+ * @last modified on  : 2026-11-27
  */
 @IsTest
 public with sharing class ScheduleDeleteMcContactsTest {
@@ -202,7 +201,10 @@ public with sharing class ScheduleDeleteMcContactsTest {
 
         GDPR_Deletion_Queue__c result = [
             SELECT Id,
-                   MarketingCloudStatus__c
+                   MarketingCloudStatus__c,
+                   MarketingCloudOperationId__c,
+                   MarketingCloudSubmittedDate__c,
+                   MarketingCloudDeletedDate__c
             FROM GDPR_Deletion_Queue__c
             WHERE Id = :queueRecord.Id
         ];
@@ -212,6 +214,10 @@ public with sharing class ScheduleDeleteMcContactsTest {
             result.MarketingCloudStatus__c,
             'GDPR record should be marked Submitted.'
         );
+
+        System.assertEquals('12345', result.MarketingCloudOperationId__c);
+        System.assertNotEquals(null, result.MarketingCloudSubmittedDate__c);
+        System.assertEquals(null, result.MarketingCloudDeletedDate__c);
 
         Callout__c callout = [
             SELECT Id,
@@ -393,6 +399,85 @@ public with sharing class ScheduleDeleteMcContactsTest {
         );
     }
 
+    // Validate HTTP success responses and ambiguous submission failures.
+    private static void assertRejectedSubmission(GdprDeleteMock mock) {
+        createDependentCustomSetting();
+        GDPR_Deletion_Queue__c q = createGdprQueueRecord(
+            '00Q000000000005AAA', 'Pending', true);
+        Test.setMock(HttpCalloutMock.class, mock);
+        Test.startTest();
+        Id jobId = ScheduleDeleteMcContacts.initDeleteGdprContacts();
+        Test.stopTest();
+        q = [SELECT MarketingCloudStatus__c, MarketingCloudOperationId__c,
+                    MarketingCloudSubmittedDate__c, MarketingCloudDeletedDate__c,
+                    ErrorMessage__c
+             FROM GDPR_Deletion_Queue__c WHERE Id = :q.Id];
+        System.assertEquals('Failed', q.MarketingCloudStatus__c);
+        System.assertEquals(null, q.MarketingCloudOperationId__c);
+        System.assertEquals(null, q.MarketingCloudSubmittedDate__c);
+        System.assertEquals(null, q.MarketingCloudDeletedDate__c);
+        System.assertNotEquals(null, q.ErrorMessage__c);
+        Callout__c logRecord = [SELECT Status__c, ErrorLog__c
+                               FROM Callout__c WHERE JobId__c = :jobId LIMIT 1];
+        System.assertEquals('Failed', logRecord.Status__c);
+        System.assertNotEquals(null, logRecord.ErrorLog__c);
+    }
+
+    @IsTest
+    static void testGdprMissingOperationId() {
+        assertRejectedSubmission(new GdprDeleteMock(200, '{"operationInitiated":true}'));
+    }
+
+    @IsTest
+    static void testGdprOperationNotInitiated() {
+        assertRejectedSubmission(new GdprDeleteMock(200, '{"operationInitiated":false,"operationID":12345}'));
+    }
+
+    @IsTest
+    static void testGdprInvalidJson() {
+        assertRejectedSubmission(new GdprDeleteMock(200, 'not-json'));
+    }
+
+    @IsTest
+    static void testGdprInvalidOperationId() {
+        assertRejectedSubmission(new GdprDeleteMock(200, '{"operationInitiated":true,"operationID":"invalid"}'));
+    }
+
+    @IsTest
+    static void testGdprZeroOperationId() {
+        assertRejectedSubmission(new GdprDeleteMock(200, '{"operationInitiated":true,"operationID":0}'));
+    }
+
+    @IsTest
+    static void testGdprTimeout() {
+        assertRejectedSubmission(new GdprDeleteMock(true));
+    }
+
+    @IsTest
+    static void testGdprSubmittedNotResent() {
+        createDependentCustomSetting();
+        GDPR_Deletion_Queue__c q = createGdprQueueRecord(
+            '00Q000000000006AAA', 'Submitted', true);
+        Datetime submittedAt = System.now().addHours(-1);
+        q.MarketingCloudOperationId__c = '98765';
+        q.MarketingCloudSubmittedDate__c = submittedAt;
+        update q;
+        Test.setMock(HttpCalloutMock.class, new GdprDeleteMock(200));
+        Test.startTest();
+        Id jobId = ScheduleDeleteMcContacts.initDeleteGdprContacts();
+        Test.stopTest();
+        q = [SELECT MarketingCloudStatus__c, MarketingCloudOperationId__c,
+                    MarketingCloudSubmittedDate__c
+             FROM GDPR_Deletion_Queue__c WHERE Id = :q.Id];
+        System.assertEquals('Submitted', q.MarketingCloudStatus__c);
+        System.assertEquals('98765', q.MarketingCloudOperationId__c);
+        System.assertEquals(submittedAt, q.MarketingCloudSubmittedDate__c);
+        Callout__c logRecord = [SELECT Status__c, Request__c
+                               FROM Callout__c WHERE JobId__c = :jobId LIMIT 1];
+        System.assertEquals('OK', logRecord.Status__c);
+        System.assertEquals(null, logRecord.Request__c);
+    }
+
     // ============================================================
     // TEST DATA
     // ============================================================
@@ -467,6 +552,17 @@ public with sharing class ScheduleDeleteMcContactsTest {
         implements HttpCalloutMock {
 
         private Integer statusCode;
+        private String customBody;
+        private Boolean simulateTimeout = false;
+
+        GdprDeleteMock(Integer statusCode, String customBody) {
+            this.statusCode = statusCode;
+            this.customBody = customBody;
+        }
+
+        GdprDeleteMock(Boolean simulateTimeout) {
+            this.simulateTimeout = simulateTimeout;
+        }
 
         GdprDeleteMock(Integer statusCode) {
             this.statusCode = statusCode;
@@ -505,6 +601,10 @@ public with sharing class ScheduleDeleteMcContactsTest {
                 'Contact keys must be supplied.'
             );
 
+            if (simulateTimeout) {
+                throw new CalloutException('Read timed out');
+            }
+
             HttpResponse response =
                 new HttpResponse();
 
@@ -531,6 +631,10 @@ public with sharing class ScheduleDeleteMcContactsTest {
                 response.setBody(
                     '{"message":"Simulated MC API error"}'
                 );
+            }
+
+            if (customBody != null) {
+                response.setBody(customBody);
             }
 
             return response;

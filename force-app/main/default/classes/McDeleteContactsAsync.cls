@@ -4,7 +4,7 @@
  *                      Supports existing Person Account deletion
  *                      and GDPR Lead deletion through GDPR_Deletion_Queue__c.
  * @author            : Malin Nilsson (Stretch Customer AB)
- * @last modified on  : 2026-11-20
+ * @last modified on  : 2026-11-27
  */
 public with sharing class McDeleteContactsAsync
     implements Queueable, Database.AllowsCallouts {
@@ -181,6 +181,19 @@ public with sharing class McDeleteContactsAsync
         Callout__c currCallout
     ) {
 
+        // Sandbox protection applies only to the new GDPR path.
+        if (!Test.isRunningTest()) {
+            Organization org = [SELECT IsSandbox FROM Organization LIMIT 1];
+            GDPR_Cleanup_Setting__mdt settings =
+                GDPR_Cleanup_Setting__mdt.getInstance('LeadCleanup');
+            if (org.IsSandbox || settings == null ||
+                settings.Enabled__c != true || settings.DryRun__c != false) {
+                currCallout.Status__c = 'Failed';
+                currCallout.ErrorLog__c = 'GDPR Contact Delete blocked by environment or settings.';
+                return;
+            }
+        }
+
         Integer deleteLimit =
             getContactDeleteLimit();
 
@@ -249,15 +262,36 @@ public with sharing class McDeleteContactsAsync
         reqData.DeleteOperationType =
             'ContactAndAttributes';
 
-        Boolean success = sendDeleteRequest(
-            reqData,
-            currCallout
-        );
+        Boolean success = false;
+        String operationId;
+        try {
+            success = sendDeleteRequest(reqData, currCallout);
+            if (success) {
+                operationId = getAcceptedOperationId(currCallout.Response__c);
+                success = operationId != null;
+            }
+        } catch (Exception e) {
+            success = false;
+            currCallout.ErrorLog__c = e.getMessage();
+        }
+
+        if (!success) {
+            currCallout.Status__c = 'Failed';
+            if (String.isBlank(currCallout.ErrorLog__c)) {
+                currCallout.ErrorLog__c =
+                    'Contact Delete was not confirmed with a valid operationID.';
+            }
+        }
+        Datetime submittedAt = System.now();
 
         List<GDPR_Deletion_Queue__c> updates =
             new List<GDPR_Deletion_Queue__c>();
 
         for (GDPR_Deletion_Queue__c record : queueRecords) {
+
+            if (!uniqueKeys.contains(record.LeadId__c)) {
+                continue;
+            }
 
             GDPR_Deletion_Queue__c updateRecord =
                 new GDPR_Deletion_Queue__c(
@@ -270,6 +304,8 @@ public with sharing class McDeleteContactsAsync
                 // Submitted does not mean deletion is completed.
                 updateRecord.MarketingCloudStatus__c =
                     'Submitted';
+                updateRecord.MarketingCloudOperationId__c = operationId;
+                updateRecord.MarketingCloudSubmittedDate__c = submittedAt;
 
             } else {
 
@@ -277,7 +313,7 @@ public with sharing class McDeleteContactsAsync
                     'Failed';
 
                 updateRecord.ErrorMessage__c =
-                    'Marketing Cloud delete request failed. ' +
+                    'Marketing Cloud delete request not confirmed. Review before retry. ' +
                     'See Callout__c: ' +
                     currCallout.Id;
             }
@@ -295,6 +331,24 @@ public with sharing class McDeleteContactsAsync
             'Contacts: ' + mcKeysToDelete.size() +
             ', Success: ' + success
         );
+    }
+
+    // A successful HTTP response alone does not confirm submission.
+    private static String getAcceptedOperationId(String responseBody) {
+        Map<String, Object> payload = (Map<String, Object>)
+            JSON.deserializeUntyped(responseBody);
+        if (payload == null || !(payload.get('operationInitiated') instanceof Boolean) ||
+            (Boolean)payload.get('operationInitiated') != true ||
+            payload.get('operationID') == null) {
+            return null;
+        }
+        String operationId = String.valueOf(payload.get('operationID'));
+        if (String.isBlank(operationId) || operationId.length() > 50 ||
+            !Pattern.matches('[0-9]+', operationId) ||
+            Pattern.matches('0+', operationId)) {
+            return null;
+        }
+        return operationId;
     }
 
     // ============================================================
