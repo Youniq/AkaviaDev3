@@ -5,7 +5,7 @@
     <assignments>
         <name>NewMemberNumber</name>
         <label>NewMemberNumber</label>
-        <locationX>446</locationX>
+        <locationX>314</locationX>
         <locationY>539</locationY>
         <assignmentItems>
             <assignToReference>newMemberNumberRecord.Person__c</assignToReference>
@@ -21,7 +21,7 @@
     <decisions>
         <name>Admin_Switch_Active</name>
         <label>Admin Switch Active</label>
-        <locationX>314</locationX>
+        <locationX>248</locationX>
         <locationY>323</locationY>
         <defaultConnector>
             <targetReference>CHECK_NewOrUpdated</targetReference>
@@ -38,59 +38,9 @@
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>END_ELEMENT_1</targetReference>
+                <targetReference>END_ELEMENT_4</targetReference>
             </connector>
             <label>Yes, Active Stop Flow</label>
-        </rules>
-    </decisions>
-    <decisions>
-        <name>CHECK_ActivatePortalUser</name>
-        <label>CHECK: Activate Portal User?</label>
-        <locationX>578</locationX>
-        <locationY>839</locationY>
-        <defaultConnector>
-            <targetReference>CHECK_MC_Fields_Need_Update</targetReference>
-        </defaultConnector>
-        <defaultConnectorLabel>Do nothing</defaultConnectorLabel>
-        <rules>
-            <name>Yes_Activate</name>
-            <conditionLogic>and</conditionLogic>
-            <conditions>
-                <leftValueReference>$Record.ActivePortalUser__c</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>$Record.FirstName</leftValueReference>
-                <operator>IsNull</operator>
-                <rightValue>
-                    <booleanValue>false</booleanValue>
-                </rightValue>
-            </conditions>
-            <connector>
-                <targetReference>Run_Community_User_Subflow</targetReference>
-            </connector>
-            <doesRequireRecordChangedToMeetCriteria>true</doesRequireRecordChangedToMeetCriteria>
-            <label>Yes Activate</label>
-        </rules>
-        <rules>
-            <name>No_Disable</name>
-            <conditionLogic>and</conditionLogic>
-            <conditions>
-                <leftValueReference>$Record.ActivePortalUser__c</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>false</booleanValue>
-                </rightValue>
-            </conditions>
-            <connector>
-                <isGoTo>true</isGoTo>
-                <targetReference>Run_Community_User_Subflow</targetReference>
-            </connector>
-            <doesRequireRecordChangedToMeetCriteria>true</doesRequireRecordChangedToMeetCriteria>
-            <label>No Disable</label>
         </rules>
     </decisions>
     <decisions>
@@ -99,10 +49,10 @@
 Moved process builder func here</description>
         <name>CHECK_MC_Fields_Need_Update</name>
         <label>CHECK MC Fields Need Update</label>
-        <locationX>578</locationX>
-        <locationY>1139</locationY>
+        <locationX>446</locationX>
+        <locationY>839</locationY>
         <defaultConnector>
-            <targetReference>END_ELEMENT_3</targetReference>
+            <targetReference>END_ELEMENT_5</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>No changes</defaultConnectorLabel>
         <rules>
@@ -292,10 +242,10 @@ Moved process builder func here</description>
     <decisions>
         <name>CHECK_NewOrUpdated</name>
         <label>CHECK New or Updated?</label>
-        <locationX>578</locationX>
+        <locationX>446</locationX>
         <locationY>431</locationY>
         <defaultConnector>
-            <targetReference>CHECK_ActivatePortalUser</targetReference>
+            <targetReference>CHECK_MC_Fields_Need_Update</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>Updated</defaultConnectorLabel>
         <rules>
@@ -314,22 +264,23 @@ Moved process builder func here</description>
             <label>New</label>
         </rules>
     </decisions>
-    <description>2026-08-03: Update MC Fields
+    <description>2026-12-11: Tagit bort checken för att köra subflow för att skapa portal användare
+2026-08-03: Update MC Fields
 Moved process builder func here</description>
     <ends>
-        <name>END_ELEMENT_1</name>
+        <name>END_ELEMENT_4</name>
         <locationX>50</locationX>
         <locationY>431</locationY>
     </ends>
     <ends>
-        <name>END_ELEMENT_3</name>
-        <locationX>710</locationX>
-        <locationY>1247</locationY>
+        <name>END_ELEMENT_5</name>
+        <locationX>578</locationX>
+        <locationY>947</locationY>
     </ends>
     <ends>
-        <name>END_ELEMENT_4</name>
-        <locationX>446</locationX>
-        <locationY>1355</locationY>
+        <name>END_ELEMENT_6</name>
+        <locationX>314</locationX>
+        <locationY>1055</locationY>
     </ends>
     <environments>Default</environments>
     <formulas>
@@ -362,10 +313,10 @@ Moved process builder func here</description>
     <recordCreates>
         <name>Create_MemberNumber</name>
         <label>Create MemberNumber</label>
-        <locationX>446</locationX>
+        <locationX>314</locationX>
         <locationY>647</locationY>
         <connector>
-            <targetReference>CHECK_ActivatePortalUser</targetReference>
+            <targetReference>CHECK_MC_Fields_Need_Update</targetReference>
         </connector>
         <inputReference>newMemberNumberRecord</inputReference>
     </recordCreates>
@@ -373,10 +324,10 @@ Moved process builder func here</description>
         <description>Synchronizes all Marketing Cloud mirror fields on the Person Account. This element executes only when CHECK_MC_Fields_Need_Update detects at least one difference, preventing unnecessary DML and recursive updates.</description>
         <name>Update_MC_Fields</name>
         <label>Update MC Fields</label>
-        <locationX>446</locationX>
-        <locationY>1247</locationY>
+        <locationX>314</locationX>
+        <locationY>947</locationY>
         <connector>
-            <targetReference>END_ELEMENT_4</targetReference>
+            <targetReference>END_ELEMENT_6</targetReference>
         </connector>
         <inputAssignments>
             <field>Age_MC__c</field>
@@ -525,7 +476,7 @@ Moved process builder func here</description>
         <inputReference>$Record</inputReference>
     </recordUpdates>
     <start>
-        <locationX>188</locationX>
+        <locationX>122</locationX>
         <locationY>0</locationY>
         <connector>
             <targetReference>Admin_Switch_Active</targetReference>
@@ -542,23 +493,7 @@ Moved process builder func here</description>
         <recordTriggerType>CreateAndUpdate</recordTriggerType>
         <triggerType>RecordAfterSave</triggerType>
     </start>
-    <status>Active</status>
-    <subflows>
-        <name>Run_Community_User_Subflow</name>
-        <label>Run Community User Subflow</label>
-        <locationX>314</locationX>
-        <locationY>947</locationY>
-        <connector>
-            <targetReference>CHECK_MC_Fields_Need_Update</targetReference>
-        </connector>
-        <flowName>Account_Sub_Flow_Community_User</flowName>
-        <inputAssignments>
-            <name>PersonAccountRecord</name>
-            <value>
-                <elementReference>$Record</elementReference>
-            </value>
-        </inputAssignments>
-    </subflows>
+    <status>Draft</status>
     <variables>
         <name>newMemberNumberRecord</name>
         <dataType>SObject</dataType>

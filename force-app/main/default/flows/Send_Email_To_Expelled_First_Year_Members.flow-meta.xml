@@ -99,15 +99,21 @@
     </loops>
     <processMetadataValues>
         <name>BuilderType</name>
-        <value><stringValue>LightningFlowBuilder</stringValue></value>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
     </processMetadataValues>
     <processMetadataValues>
         <name>CanvasMode</name>
-        <value><stringValue>AUTO_LAYOUT_CANVAS</stringValue></value>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
     </processMetadataValues>
     <processMetadataValues>
         <name>OriginBuilderType</name>
-        <value><stringValue>LightningFlowBuilder</stringValue></value>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
     </processMetadataValues>
     <processType>AutoLaunchedFlow</processType>
     <recordLookups>
@@ -123,7 +129,9 @@
         <filters>
             <field>DeveloperName</field>
             <operator>EqualTo</operator>
-            <value><stringValue>Flow_Email_Addresses</stringValue></value>
+            <value>
+                <stringValue>Flow_Email_Addresses</stringValue>
+            </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
         <object>Flow_Email_Address__mdt</object>
@@ -136,7 +144,7 @@
             <targetReference>Paus_init_new_transaction</targetReference>
         </connector>
     </start>
-    <status>Draft</status>
+    <status>Active</status>
     <variables>
         <name>accountList</name>
         <dataType>SObject</dataType>

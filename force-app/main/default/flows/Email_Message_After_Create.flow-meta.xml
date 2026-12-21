@@ -4,7 +4,7 @@
         <name>Send_OOO_Email</name>
         <label>Send OOO Email</label>
         <locationX>50</locationX>
-        <locationY>1895</locationY>
+        <locationY>2495</locationY>
         <actionName>GLSendEmail__SendEmail</actionName>
         <actionType>apex</actionType>
         <connector>
@@ -47,8 +47,8 @@
     <actionCalls>
         <name>SendNoticeToCaseOwner</name>
         <label>Send Notice To Case Owner</label>
-        <locationX>204</locationX>
-        <locationY>1487</locationY>
+        <locationX>182</locationX>
+        <locationY>2087</locationY>
         <actionName>customNotificationAction</actionName>
         <actionType>customNotificationAction</actionType>
         <connector>
@@ -91,10 +91,27 @@
     <apiVersion>50.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <assignments>
+        <description>Adds CoOwner to incoming email notification recipients</description>
+        <name>Add_CoOwner_To_Recipients</name>
+        <label>Add CoOwner To Recipients</label>
+        <locationX>50</locationX>
+        <locationY>1895</locationY>
+        <assignmentItems>
+            <assignToReference>NotificationRecipient</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <elementReference>$Record.Parent.CoOwner__c</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>SendNoticeToCaseOwner</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
         <name>AssignRecipientUserToCollection</name>
         <label>Assign Recipient User To Collection</label>
-        <locationX>204</locationX>
-        <locationY>1379</locationY>
+        <locationX>50</locationX>
+        <locationY>1595</locationY>
         <assignmentItems>
             <assignToReference>NotificationRecipient</assignToReference>
             <operator>Add</operator>
@@ -103,14 +120,14 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>SendNoticeToCaseOwner</targetReference>
+            <targetReference>CHECK_Add_CoOwner_To_Recipients</targetReference>
         </connector>
     </assignments>
     <assignments>
         <name>Set_Email_Status_0</name>
         <label>Set Email Status</label>
         <locationX>534</locationX>
-        <locationY>539</locationY>
+        <locationY>647</locationY>
         <assignmentItems>
             <assignToReference>Get_Case.EmailStatus__c</assignToReference>
             <operator>Assign</operator>
@@ -126,7 +143,7 @@
         <name>Set_Email_Status_0_0</name>
         <label>Set Email Status</label>
         <locationX>908</locationX>
-        <locationY>539</locationY>
+        <locationY>647</locationY>
         <assignmentItems>
             <assignToReference>Get_Case.EmailStatus__c</assignToReference>
             <operator>Assign</operator>
@@ -139,10 +156,103 @@
         </connector>
     </assignments>
     <decisions>
+        <name>CHECK_Add_CoOwner_To_Recipients</name>
+        <label>CHECK: Add CoOwner To Recipients?</label>
+        <locationX>182</locationX>
+        <locationY>1787</locationY>
+        <defaultConnector>
+            <targetReference>SendNoticeToCaseOwner</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No</defaultConnectorLabel>
+        <rules>
+            <name>Yes_AddCoOwner</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Parent.CoOwner__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Parent.CoOwner__r.IsActive</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Parent.CoOwner__c</leftValueReference>
+                <operator>NotEqualTo</operator>
+                <rightValue>
+                    <elementReference>$Record.Parent.OwnerId</elementReference>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Add_CoOwner_To_Recipients</targetReference>
+            </connector>
+            <label>Yes</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>CHECK_Add_Owner_To_Recipients</name>
+        <label>CHECK: Add Owner To Recipients?</label>
+        <locationX>182</locationX>
+        <locationY>1487</locationY>
+        <defaultConnector>
+            <targetReference>CHECK_Add_CoOwner_To_Recipients</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No</defaultConnectorLabel>
+        <rules>
+            <name>Yes_AddOwner</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Parent.OwnerId</leftValueReference>
+                <operator>StartsWith</operator>
+                <rightValue>
+                    <stringValue>005</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Parent.Owner:User.IsActive</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>AssignRecipientUserToCollection</targetReference>
+            </connector>
+            <label>Yes</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>CHECK_ASA</name>
+        <label>Admin Switch Active</label>
+        <locationX>253</locationX>
+        <locationY>323</locationY>
+        <defaultConnector>
+            <targetReference>Get_Case</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Not Active Run Flow</defaultConnectorLabel>
+        <rules>
+            <name>CHECK_ASA_YesActiveStopFlow</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Setup.AdminSwitch__c.IsBypassFlow__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <label>Yes, Active Stop Flow</label>
+        </rules>
+    </decisions>
+    <decisions>
         <name>CHECK_ContactId</name>
         <label>Do we have a contact?</label>
         <locationX>182</locationX>
-        <locationY>1787</locationY>
+        <locationY>2387</locationY>
         <defaultConnector>
             <targetReference>Update_Case</targetReference>
         </defaultConnector>
@@ -164,20 +274,34 @@
         </rules>
     </decisions>
     <decisions>
-        <description>COnfirm that notification recipient (case owner) is an active user.</description>
+        <description>Confirm that at least one notification recipient (owner or CoOwner) is an active user.</description>
         <name>CHECK_SenNotification</name>
         <label>CHECK: Send notification?</label>
         <locationX>336</locationX>
-        <locationY>1163</locationY>
+        <locationY>1271</locationY>
         <defaultConnector>
             <targetReference>Is_Owner_OOO</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>Default Outcome</defaultConnectorLabel>
         <rules>
             <name>Yes_sendNotification</name>
-            <conditionLogic>and</conditionLogic>
+            <conditionLogic>1 OR (2 AND 3)</conditionLogic>
             <conditions>
                 <leftValueReference>$Record.Parent.Owner:User.IsActive</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Parent.CoOwner__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Parent.CoOwner__r.IsActive</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
                     <booleanValue>true</booleanValue>
@@ -193,7 +317,7 @@
         <name>Incoming_Outgoing</name>
         <label>Incoming/Outgoing</label>
         <locationX>721</locationX>
-        <locationY>431</locationY>
+        <locationY>539</locationY>
         <defaultConnector>
             <targetReference>Set_Email_Status_0_0</targetReference>
         </defaultConnector>
@@ -225,7 +349,7 @@
         <name>Is_Owner_OOO</name>
         <label>Is Owner OOO?</label>
         <locationX>336</locationX>
-        <locationY>1679</locationY>
+        <locationY>2279</locationY>
         <defaultConnector>
             <targetReference>Update_Case</targetReference>
         </defaultConnector>
@@ -248,21 +372,28 @@
     </decisions>
     <decisions>
         <name>IsTheOwneroftheCaseAUser</name>
-        <label>Is The Owner of the Case A User</label>
+        <label>Any case notification recipient?</label>
         <locationX>534</locationX>
-        <locationY>647</locationY>
+        <locationY>755</locationY>
         <defaultConnector>
             <targetReference>Update_Case</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>No</defaultConnectorLabel>
         <rules>
             <name>YesAUser</name>
-            <conditionLogic>and</conditionLogic>
+            <conditionLogic>1 OR 2</conditionLogic>
             <conditions>
                 <leftValueReference>$Record.Parent.OwnerId</leftValueReference>
                 <operator>StartsWith</operator>
                 <rightValue>
                     <stringValue>005</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Parent.CoOwner__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
             <connector>
@@ -275,7 +406,7 @@
         <name>When_was_the_case_closed</name>
         <label>When was the case closed?</label>
         <locationX>336</locationX>
-        <locationY>755</locationY>
+        <locationY>863</locationY>
         <defaultConnector>
             <targetReference>CHECK_SenNotification</targetReference>
         </defaultConnector>
@@ -325,7 +456,8 @@
             <label>CloseDate more than 7 days ago</label>
         </rules>
     </decisions>
-    <description>2025-05-05: Made check that case owner is active before sending notification
+    <description>2026-06-12: Also notifies CoOwner on incoming email when owner is a queue or CoOwner is the active recipient.
+2025-05-05: Made check that case owner is active before sending notification
 Lagt till check att contact id finns innan vi skickar ooo</description>
     <environments>Default</environments>
     <formulas>
@@ -363,7 +495,7 @@ Lagt till check att contact id finns innan vi skickar ooo</description>
         <name>Create_New_Case</name>
         <label>Create New Case</label>
         <locationX>292</locationX>
-        <locationY>863</locationY>
+        <locationY>971</locationY>
         <inputAssignments>
             <field>AccountId</field>
             <value>
@@ -428,7 +560,7 @@ Lagt till check att contact id finns innan vi skickar ooo</description>
         <name>Get_Case</name>
         <label>Get Case</label>
         <locationX>721</locationX>
-        <locationY>323</locationY>
+        <locationY>431</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
             <targetReference>Incoming_Outgoing</targetReference>
@@ -448,11 +580,11 @@ Lagt till check att contact id finns innan vi skickar ooo</description>
     <recordLookups>
         <name>GetCustomNotification</name>
         <label>Get Custom Notification</label>
-        <locationX>204</locationX>
-        <locationY>1271</locationY>
+        <locationX>182</locationX>
+        <locationY>1379</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>AssignRecipientUserToCollection</targetReference>
+            <targetReference>CHECK_Add_Owner_To_Recipients</targetReference>
         </connector>
         <filterLogic>and</filterLogic>
         <filters>
@@ -470,23 +602,19 @@ Lagt till check att contact id finns innan vi skickar ooo</description>
         <name>Update_Case</name>
         <label>Update Case</label>
         <locationX>721</locationX>
-        <locationY>2339</locationY>
+        <locationY>2939</locationY>
         <inputReference>Get_Case</inputReference>
     </recordUpdates>
     <start>
-        <locationX>595</locationX>
+        <locationX>127</locationX>
         <locationY>0</locationY>
         <connector>
-            <targetReference>Get_Case</targetReference>
+            <targetReference>CHECK_ASA</targetReference>
         </connector>
-        <filterLogic>and</filterLogic>
-        <filters>
-            <field>ParentId</field>
-            <operator>IsNull</operator>
-            <value>
-                <booleanValue>false</booleanValue>
-            </value>
-        </filters>
+        <filterFormula>AND(
+{!$Setup.AdminSwitch__c.IsBypassFlow__c} = false,
+NOT(ISBLANK({!$Record.ParentId}))
+)</filterFormula>
         <object>EmailMessage</object>
         <recordTriggerType>Create</recordTriggerType>
         <triggerType>RecordAfterSave</triggerType>

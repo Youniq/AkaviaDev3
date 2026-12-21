@@ -103,6 +103,7 @@ Kopierar epostadresser från customfält till standardfält om mail skickas frå
         <connector>
             <targetReference>CHECK_UseCustomToAddresses</targetReference>
         </connector>
+        <filterFormula>{!$Setup.AdminSwitch__c.IsBypassFlow__c} = false</filterFormula>
         <object>EmailMessage</object>
         <recordTriggerType>Create</recordTriggerType>
         <triggerType>RecordBeforeSave</triggerType>

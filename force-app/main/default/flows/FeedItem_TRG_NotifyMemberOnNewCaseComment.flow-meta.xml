@@ -4,11 +4,11 @@
         <name>Send_Custom_Notification_Action_1</name>
         <label>Send Custom Notification Action 1</label>
         <locationX>446</locationX>
-        <locationY>1679</locationY>
+        <locationY>1571</locationY>
         <actionName>customNotificationAction</actionName>
         <actionType>customNotificationAction</actionType>
         <connector>
-            <targetReference>CHECK_SendEmailToMember</targetReference>
+            <targetReference>Update_CaseWhenAllVisibility</targetReference>
         </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
@@ -51,7 +51,7 @@
         <name>Add_CoOwner_To_Recipients</name>
         <label>Add CoOwner To Recipients</label>
         <locationX>314</locationX>
-        <locationY>1487</locationY>
+        <locationY>1379</locationY>
         <assignmentItems>
             <assignToReference>var_T_coll_RecipientIds</assignToReference>
             <operator>Add</operator>
@@ -68,7 +68,7 @@
         <name>ASSIGN_NotificationRecipientIds</name>
         <label>Assign Notification Recipient Ids to collection</label>
         <locationX>314</locationX>
-        <locationY>1187</locationY>
+        <locationY>1079</locationY>
         <assignmentItems>
             <assignToReference>var_T_coll_RecipientIds</assignToReference>
             <operator>Add</operator>
@@ -94,14 +94,14 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Update_Case</targetReference>
+            <targetReference>Decision_6</targetReference>
         </connector>
     </assignments>
     <decisions>
         <name>CHECK_Add_CoOwner_To_Recipients</name>
         <label>CHECK: Add CoOwner To Recipients?</label>
         <locationX>446</locationX>
-        <locationY>1379</locationY>
+        <locationY>1271</locationY>
         <defaultConnector>
             <targetReference>Send_Custom_Notification_Action_1</targetReference>
         </defaultConnector>
@@ -140,7 +140,7 @@
         <name>CHECK_Add_Owner_To_Recipients</name>
         <label>CHECK: Add Owner To Recipients?</label>
         <locationX>446</locationX>
-        <locationY>1079</locationY>
+        <locationY>971</locationY>
         <defaultConnector>
             <targetReference>CHECK_Add_CoOwner_To_Recipients</targetReference>
         </defaultConnector>
@@ -187,6 +187,9 @@
                     <booleanValue>true</booleanValue>
                 </rightValue>
             </conditions>
+            <connector>
+                <targetReference>END_ELEMENT_5</targetReference>
+            </connector>
             <label>Yes, Active Stop Flow</label>
         </rules>
     </decisions>
@@ -195,9 +198,9 @@
         <name>CHECK_CreateCustomNotification</name>
         <label>Create custom notification?</label>
         <locationX>600</locationX>
-        <locationY>863</locationY>
+        <locationY>755</locationY>
         <defaultConnector>
-            <targetReference>CHECK_SendEmailToMember</targetReference>
+            <targetReference>Update_CaseWhenAllVisibility</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>No</defaultConnectorLabel>
         <rules>
@@ -207,7 +210,7 @@
                 <leftValueReference>$Record.CreatedBy:User.Profile.Name</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
-                    <stringValue>Akavia Member</stringValue>
+                    <stringValue>IntegrationWeb</stringValue>
                 </rightValue>
             </conditions>
             <conditions>
@@ -250,6 +253,9 @@
         <label>Send Email to Member?</label>
         <locationX>600</locationX>
         <locationY>1871</locationY>
+        <defaultConnector>
+            <targetReference>END_ELEMENT_6</targetReference>
+        </defaultConnector>
         <defaultConnectorLabel>No</defaultConnectorLabel>
         <rules>
             <name>CHECK_SendEmailToMember_Yes</name>
@@ -285,7 +291,10 @@
         <name>Decision_6</name>
         <label>Visibility Får alla se inlägget?</label>
         <locationX>798</locationX>
-        <locationY>755</locationY>
+        <locationY>647</locationY>
+        <defaultConnector>
+            <targetReference>UPDATE_CaseWhenNotAllVisibility</targetReference>
+        </defaultConnector>
         <defaultConnectorLabel>Default Outcome</defaultConnectorLabel>
         <rules>
             <name>Yes_VisableForAll</name>
@@ -303,13 +312,34 @@
             <label>Ja, alla får se inlägget</label>
         </rules>
     </decisions>
-    <description>2026-09-09: Created flow to trigger a &quot;last changed date&quot; on related case when a Feed Item (post or file) is added to a case.
+    <description>2026-12-03: Uppdaterat vart Update Case sker, i slutet när custom notifikation sker samt på path default vid visibility och uppdatera att notifikation skapas när weben skapar feedItem. Detta pga av att exeperience cloud är uppsagt och bortplockad
+2026-09-09: Created flow to trigger a &quot;last changed date&quot; on related case when a Feed Item (post or file) is added to a case.
 2026-06-12: Also notifies CoOwner on member case comments when owner is queue or CoOwner is the active recipient.
 - now checks that case owner user is active
 - now checks that case owner is a user.
 - now allows both textpost and contentpost in start criterias.
 - added custom notification when members creates feed item
 - changed flow label</description>
+    <ends>
+        <name>END_ELEMENT_5</name>
+        <locationX>50</locationX>
+        <locationY>431</locationY>
+    </ends>
+    <ends>
+        <name>END_ELEMENT_6</name>
+        <locationX>732</locationX>
+        <locationY>1979</locationY>
+    </ends>
+    <ends>
+        <name>END_ELEMENT_7</name>
+        <locationX>996</locationX>
+        <locationY>863</locationY>
+    </ends>
+    <ends>
+        <name>END_ELEMENT_8</name>
+        <locationX>468</locationX>
+        <locationY>2087</locationY>
+    </ends>
     <environments>Default</environments>
     <formulas>
         <name>form_T_NotificationBody</name>
@@ -363,7 +393,7 @@
         <name>GET_CustomNotification</name>
         <label>Get Custom Notification Type</label>
         <locationX>446</locationX>
-        <locationY>971</locationY>
+        <locationY>863</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
             <targetReference>CHECK_Add_Owner_To_Recipients</targetReference>
@@ -382,12 +412,23 @@
     </recordLookups>
     <recordUpdates>
         <description>Uppdaterar ärendet med datumstämpel för när inlägg/fil lagt till i ärendet.</description>
-        <name>Update_Case</name>
-        <label>Update Case</label>
-        <locationX>798</locationX>
-        <locationY>647</locationY>
+        <name>Update_CaseWhenAllVisibility</name>
+        <label>Update Case When All Visibility</label>
+        <locationX>600</locationX>
+        <locationY>1763</locationY>
         <connector>
-            <targetReference>Decision_6</targetReference>
+            <targetReference>CHECK_SendEmailToMember</targetReference>
+        </connector>
+        <inputReference>Get_Case</inputReference>
+    </recordUpdates>
+    <recordUpdates>
+        <description>Uppdaterar ärendet med datumstämpel för när inlägg/fil lagt till i ärendet.</description>
+        <name>UPDATE_CaseWhenNotAllVisibility</name>
+        <label>Update Case when Not All Visibility</label>
+        <locationX>996</locationX>
+        <locationY>755</locationY>
+        <connector>
+            <targetReference>END_ELEMENT_7</targetReference>
         </connector>
         <inputReference>Get_Case</inputReference>
     </recordUpdates>
@@ -429,6 +470,9 @@
         <label>Feed Item / Feed Comment - Sub Flow - Notify Member on new Case Comment</label>
         <locationX>468</locationX>
         <locationY>1979</locationY>
+        <connector>
+            <targetReference>END_ELEMENT_8</targetReference>
+        </connector>
         <flowName>FeedItem_FeedComment_SUB_NotifyMemberNewCaseComment</flowName>
         <inputAssignments>
             <name>var_sObj_FeedItem</name>

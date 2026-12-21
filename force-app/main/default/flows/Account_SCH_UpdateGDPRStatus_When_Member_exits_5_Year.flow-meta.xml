@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>67.0</apiVersion>
+    <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
+    <description>This flowss purpose is to update picklist field GDPRStatus to 5 years so integration auomations can run.</description>
+    <environments>Default</environments>
+    <interviewLabel>Account - Scheduled - {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Account - Scheduled - Update GDPR Status When Member exits 5 year</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>OriginBuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <recordUpdates>
+        <name>UPDATE_GDPRStatusToFiveyear</name>
+        <label>Update GDPR Status to 5 year</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputAssignments>
+            <field>GDPRStatus__c</field>
+            <value>
+                <stringValue>5 Year</stringValue>
+            </value>
+        </inputAssignments>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <start>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>UPDATE_GDPRStatusToFiveyear</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>IsPersonAccount</field>
+            <operator>EqualTo</operator>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </filters>
+        <filters>
+            <field>CancellationDate__c</field>
+            <operator>IsNull</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </filters>
+        <filters>
+            <field>CancellationDateGDPR__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>5 Year</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>GDPRStatus__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>3 Year</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>MembershipStatus__c</field>
+            <operator>NotEqualTo</operator>
+            <value>
+                <stringValue>Aktiv</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Type</field>
+            <operator>NotEqualTo</operator>
+            <value>
+                <stringValue>Förtroendevald, ej Akavia</stringValue>
+            </value>
+        </filters>
+        <maxBatchSize>10</maxBatchSize>
+        <object>Account</object>
+        <schedule>
+            <frequency>Daily</frequency>
+            <startDate>2026-10-10</startDate>
+            <startTime>03:15:00.000Z</startTime>
+        </schedule>
+        <triggerType>Scheduled</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>

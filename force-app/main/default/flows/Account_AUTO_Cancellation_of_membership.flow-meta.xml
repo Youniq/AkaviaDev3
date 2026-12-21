@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <actionCalls>
         <description>Makulerar fakturor i billecta och markerar dem som makulerade i SF.</description>
@@ -162,7 +162,7 @@
         </connector>
     </assignments>
     <assignments>
-        <description>Always add up amounts as if the invoice isn't paid; even if it is partially paid. 
+        <description>Always add up amounts as if the invoice isn&apos;t paid; even if it is partially paid. 
 In case of it being partially paid  - it is corrected from Billectas end, where the partially paid sum is subtracted from the next invoice amount.</description>
         <name>Add_up_Amounts</name>
         <label>Add up Amounts</label>
@@ -302,9 +302,9 @@ In case of it being partially paid  - it is corrected from Billectas end, where 
             </conditions>
             <conditions>
                 <leftValueReference>var_R_Account.NoOfPayedInvoicesAsEmployed__c</leftValueReference>
-                <operator>EqualTo</operator>
+                <operator>LessThan</operator>
                 <rightValue>
-                    <numberValue>0.0</numberValue>
+                    <numberValue>3.0</numberValue>
                 </rightValue>
             </conditions>
             <connector>
@@ -578,13 +578,19 @@ In case of it being partially paid  - it is corrected from Billectas end, where 
             <label>Delete</label>
         </rules>
     </decisions>
-    <description>2025-06-23: Now not taking partially paid sums in to calculation when setting rest invoice amounts.
-2025-03-31: Now not adding unpaid invoices to restInvoiceAmount when member has feecategory "Dubbelansluten SRAT"
+    <description>2026-10-09: Betalada Fakturor Less Than 3 (instead of Equals 0)
+2025-06-23: Now not taking partially paid sums in to calculation when setting rest invoice amounts.
+2025-03-31: Now not adding unpaid invoices to restInvoiceAmount when member has feecategory &quot;Dubbelansluten SRAT&quot;
 2024-06-27: Now cancel all invoices. A rest invoice will be generated upon re-entrance to Akavia by other logic at middleware
-2024-04-19: Temp solution to only cancel invoices for members making cancelling the membership during Yrk1 and before any invoices has been payed. Don't cancel invoices for already paying members.
+2024-04-19: Temp solution to only cancel invoices for members making cancelling the membership during Yrk1 and before any invoices has been payed. Don&apos;t cancel invoices for already paying members.
 Edit: RestInvoiceAmount is not set if Membership Category is Yrk1 and NoOfPayedInvoicesAsEmployed is 0
 NOTE: In MasterDev version 5 contains changes that are not present in this version.
 2026-10-09: Exclude invoices with FeeCategory__c = Dubbelansluten SRAT from both RestAmount and RestAmountAkassa. SRAT member-level exclusion removed.</description>
+    <ends>
+        <name>END_ELEMENT_2</name>
+        <locationX>501</locationX>
+        <locationY>5822</locationY>
+    </ends>
     <environments>Default</environments>
     <formulas>
         <name>DifferenceAmountAmountAkassa</name>
@@ -814,7 +820,21 @@ NOTE: In MasterDev version 5 contains changes that are not present in this versi
                 <stringValue>Betald</stringValue>
             </value>
         </filters>
-        <filters><field>FeeCategory__c</field><operator>IsNull</operator><value><booleanValue>true</booleanValue></value></filters><filters><field>FeeCategory__c</field><operator>NotEqualTo</operator><value><stringValue>Dubbelansluten SRAT</stringValue></value></filters><getFirstRecordOnly>false</getFirstRecordOnly>
+        <filters>
+            <field>FeeCategory__c</field>
+            <operator>IsNull</operator>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </filters>
+        <filters>
+            <field>FeeCategory__c</field>
+            <operator>NotEqualTo</operator>
+            <value>
+                <stringValue>Dubbelansluten SRAT</stringValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>false</getFirstRecordOnly>
         <object>Invoice__c</object>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
@@ -872,6 +892,9 @@ NOTE: In MasterDev version 5 contains changes that are not present in this versi
         <label>Update Account</label>
         <locationX>501</locationX>
         <locationY>5714</locationY>
+        <connector>
+            <targetReference>END_ELEMENT_2</targetReference>
+        </connector>
         <inputReference>var_R_Account</inputReference>
     </recordUpdates>
     <recordUpdates>

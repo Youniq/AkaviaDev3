@@ -3,6 +3,78 @@
     <apiVersion>65.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <assignments>
+        <name>Assign_Data_Akassa_RecordVariable</name>
+        <label>Assign Data Akassa RecordVariable</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.AccountId</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>var_T_CaseAccountId</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.RecordTypeId</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>GET_ServiceCaseRecordType.Id</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Description</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>var_T_CaseDescription</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.WebCaseCategory__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>var_P_WebCaseCategory</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Subject</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Akassa</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Reason</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Medlemsservice</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Origin</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Portal</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.ContactId</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>var_T_ContactIdFromAccountId</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Type</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>A-kassefråga</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>CREATE_ServiceCase</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
         <name>Assign_Data_FeePayment_RecordVariable</name>
         <label>Assign Data Fee Payment RecordVariable</label>
         <locationX>0</locationX>
@@ -90,7 +162,7 @@
             <assignToReference>var_sObj_case_ServiceCaseToCreate.Description</assignToReference>
             <operator>Assign</operator>
             <value>
-                <elementReference>var_TextTemp_CaseGDPRSubject</elementReference>
+                <elementReference>var_T_CaseDescription</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
@@ -140,6 +212,78 @@
         </connector>
     </assignments>
     <assignments>
+        <name>Assign_Data_IncomeInsurance_RecordVariable</name>
+        <label>Assign Data IncomeInsurance RecordVariable</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.AccountId</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>var_T_CaseAccountId</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.RecordTypeId</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>GET_ServiceCaseRecordType.Id</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Description</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>var_T_CaseDescription</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.WebCaseCategory__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>var_P_WebCaseCategory</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Subject</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Inkomstförsäkring</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Reason</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Medlemsservice</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Origin</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Portal</stringValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.ContactId</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>var_T_ContactIdFromAccountId</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_sObj_case_ServiceCaseToCreate.Type</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Inkomstförsäkring</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>CREATE_ServiceCase</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
         <name>Assign_Data_MembershipCertificate_RecordVariable</name>
         <label>Assign Data Membership Certificate RecordVariable</label>
         <locationX>0</locationX>
@@ -162,7 +306,7 @@
             <assignToReference>var_sObj_case_ServiceCaseToCreate.Description</assignToReference>
             <operator>Assign</operator>
             <value>
-                <elementReference>var_TextTemp_MembershipCertificateSubject</elementReference>
+                <elementReference>var_T_CaseDescription</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
@@ -508,7 +652,7 @@
             <assignToReference>var_sObj_case_ServiceCaseToCreate.Description</assignToReference>
             <operator>Assign</operator>
             <value>
-                <elementReference>var_T_CaseDescription</elementReference>
+                <elementReference>var_TextTemp_CaseCreateNewEmployerDescription</elementReference>
             </value>
         </assignmentItems>
         <assignmentItems>
@@ -576,6 +720,9 @@
                 <elementReference>ErrorMessageText</elementReference>
             </value>
         </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_4</targetReference>
+        </connector>
     </assignments>
     <assignments>
         <name>SET_Output</name>
@@ -603,6 +750,9 @@
                 <numberValue>201.0</numberValue>
             </value>
         </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_5</targetReference>
+        </connector>
     </assignments>
     <assignments>
         <name>SET_UnknownCategoryError</name>
@@ -623,6 +773,9 @@
                 <stringValue>Bad Request: Unsupported or missing WebCaseCategory</stringValue>
             </value>
         </assignmentItems>
+        <connector>
+            <targetReference>END_ELEMENT_6</targetReference>
+        </connector>
     </assignments>
     <decisions>
         <name>CHECK_TOSC</name>
@@ -753,9 +906,58 @@
             </connector>
             <label>OtherIssue</label>
         </rules>
+        <rules>
+            <name>Akassa</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>var_P_WebCaseCategory</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Akassa</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Assign_Data_Akassa_RecordVariable</targetReference>
+            </connector>
+            <label>Akassa</label>
+        </rules>
+        <rules>
+            <name>IncomeInsurance</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>var_P_WebCaseCategory</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>IncomeInsurance</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Assign_Data_IncomeInsurance_RecordVariable</targetReference>
+            </connector>
+            <label>IncomeInsurance</label>
+        </rules>
     </decisions>
-    <description>2026-09-15: Creaded new paths from webcasecategories
+    <description>2026-12-03: Uppdaterat text i textTemp med plain text istället för rich text.
+2026-11-17: Updated descrition when member is self employed, and paths connected to new subjecs
+2026-11-11: Updated description with the text member supplied
+2026-10-27: Updated subject on Cant find my employer
+2026-09-15: Creaded new paths from webcasecategories
 Creates ServiceCase records for logged-in web forms (SelfEmployed, CreateNewEmployer). Runs in system mode so the integration user can write WebCaseCategory__c.</description>
+    <ends>
+        <name>END_ELEMENT_4</name>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+    </ends>
+    <ends>
+        <name>END_ELEMENT_5</name>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+    </ends>
+    <ends>
+        <name>END_ELEMENT_6</name>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+    </ends>
     <environments>Default</environments>
     <formulas>
         <name>ErrorMessageText</name>
@@ -925,9 +1127,15 @@ IF(!ISBLANK({!var_T_CaseAccountId}), BR()&amp;&apos;Origin: &apos; &amp; {!var_T
     </start>
     <status>Active</status>
     <textTemplates>
+        <name>var_TextTemp_CaseCreateNewEmployerDescription</name>
+        <isViewedAsPlainText>true</isViewedAsPlainText>
+        <text>Hej, 
+Jag vill ändra min sysselsättning till företagare.</text>
+    </textTemplates>
+    <textTemplates>
         <name>var_TextTemp_CaseCreateNewEmployerSubject</name>
         <isViewedAsPlainText>true</isViewedAsPlainText>
-        <text>Jag hittar inte min arbetsgivare som är {!var_T_CaseDescription}.</text>
+        <text>Jag hittar inte min arbetsgivare och behöver stöd att uppdatera min arbetsgivare</text>
     </textTemplates>
     <textTemplates>
         <name>var_TextTemp_CaseGDPRSubject</name>
